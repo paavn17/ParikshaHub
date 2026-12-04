@@ -1,0 +1,121 @@
+name: parikshahub
+
+services:
+  frontend:
+    build:
+      context: .
+      target: frontend
+    environment:
+      APPLICATIONS_API_TARGET: http://applications-api:3000
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      applications-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(response => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  applications-api:
+    build:
+      context: .
+      target: backend
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://pariksha:local-dev-only@postgres:5432/applications
+      SECURE_COOKIES: "false"
+      DEMO_ADMIN_PASSWORD: pariksha-local-admin
+      DEMO_CANDIDATE_PASSWORD: pariksha-local-candidate
+      DEMO_WAIVED_CANDIDATE_PASSWORD: pariksha-local-waived
+      PAYMENT_GATEWAY_URL: http://payment-gateway:3001
+      PAYMENT_GATEWAY_TOKEN: local-payment-gateway
+      PAYMENT_CALLBACK_SECRET: local-payment-callback
+      S3_ENDPOINT: http://object-storage:8333
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: pariksha
+      AWS_SECRET_ACCESS_KEY: local-dev-only
+      CANDIDATE_PHOTOS_BUCKET: parikshahub
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/applications/health').then(response => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  payment-gateway:
+    build:
+      context: .
+      target: backend
+    command: ["node", "backend/dist/payment-gateway.js"]
+    environment:
+      REDIS_URL: redis://redis:6379
+      PAYMENT_GATEWAY_TOKEN: local-payment-gateway
+      PAYMENT_CALLBACK_SECRET: local-payment-callback
+      PAYMENT_CALLBACK_URL: http://applications-api:3000/api/applications/fee/callback
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(response => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: pariksha
+      POSTGRES_PASSWORD: local-dev-only
+      POSTGRES_DB: applications
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pariksha -d applications"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    hostname: rabbitmq
+    image: rabbitmq:4-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: pariksha
+      RABBITMQ_DEFAULT_PASS: local-dev-only
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+
+  object-storage:
+    image: chrislusf/seaweedfs:4.56
+    command: ["mini", "-dir=/data"]
+    environment:
+      AWS_ACCESS_KEY_ID: pariksha
+      AWS_SECRET_ACCESS_KEY: local-dev-only
+      S3_BUCKET: parikshahub
+    volumes:
+      - object-storage-data:/data
+
+volumes:
+  postgres-data:
+  redis-data:
+  rabbitmq-data:
+  object-storage-data:

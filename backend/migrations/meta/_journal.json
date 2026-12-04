@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796414270702,
+      "tag": "0000_create_accounts_and_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796415315705,
+      "tag": "0001_create_candidate_applications",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796416127221,
+      "tag": "0002_add_exam_fee_payments",
+      "breakpoints": true
+    }
+  ]
+}
