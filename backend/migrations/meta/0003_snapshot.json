@@ -1,0 +1,540 @@
+{
+  "id": "40b21287-4a65-49f0-adda-df83f7764262",
+  "prevId": "cd0ef4fe-b3ea-405f-94d4-3a102162d5ef",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.accounts": {
+      "name": "accounts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "account_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'candidate'"
+        },
+        "exam_fee_waiver_eligible": {
+          "name": "exam_fee_waiver_eligible",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "accounts_email_unique": {
+          "name": "accounts_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.candidate_applications": {
+      "name": "candidate_applications",
+      "schema": "",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "full_name": {
+          "name": "full_name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date_of_birth": {
+          "name": "date_of_birth",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_district": {
+          "name": "first_district",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "second_district": {
+          "name": "second_district",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "third_district": {
+          "name": "third_district",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "needs_ground_floor": {
+          "name": "needs_ground_floor",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "needs_scribe": {
+          "name": "needs_scribe",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "photo_key": {
+          "name": "photo_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "photo_type": {
+          "name": "photo_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "submitted_at": {
+          "name": "submitted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "candidate_applications_account_id_accounts_id_fk": {
+          "name": "candidate_applications_account_id_accounts_id_fk",
+          "tableFrom": "candidate_applications",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "candidate_district_preferences": {
+          "name": "candidate_district_preferences",
+          "value": "\n    \"candidate_applications\".\"first_district\" BETWEEN 1 AND 30\n    AND \"candidate_applications\".\"second_district\" BETWEEN 1 AND 30\n    AND \"candidate_applications\".\"third_district\" BETWEEN 1 AND 30\n    AND \"candidate_applications\".\"first_district\" <> \"candidate_applications\".\"second_district\"\n    AND \"candidate_applications\".\"first_district\" <> \"candidate_applications\".\"third_district\"\n    AND \"candidate_applications\".\"second_district\" <> \"candidate_applications\".\"third_district\"\n  "
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.centre_shifts": {
+      "name": "centre_shifts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "district": {
+          "name": "district",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "centre_name": {
+          "name": "centre_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "shift": {
+          "name": "shift",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "capacity": {
+          "name": "capacity",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ground_floor_seats": {
+          "name": "ground_floor_seats",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scribe_capacity": {
+          "name": "scribe_capacity",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "centre_shifts_centre_and_shift": {
+          "name": "centre_shifts_centre_and_shift",
+          "nullsNotDistinct": false,
+          "columns": [
+            "centre_name",
+            "shift"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "centre_shift_inventory": {
+          "name": "centre_shift_inventory",
+          "value": "\n    \"centre_shifts\".\"district\" BETWEEN 1 AND 30 AND \"centre_shifts\".\"shift\" BETWEEN 1 AND 3\n    AND \"centre_shifts\".\"capacity\" BETWEEN 200 AND 1200\n    AND \"centre_shifts\".\"ground_floor_seats\" BETWEEN 0 AND \"centre_shifts\".\"capacity\"\n    AND \"centre_shifts\".\"scribe_capacity\" BETWEEN 0 AND \"centre_shifts\".\"capacity\"\n  "
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.exam_fee_payments": {
+      "name": "exam_fee_payments",
+      "schema": "",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "reference": {
+          "name": "reference",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "charge_id": {
+          "name": "charge_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "paid_at": {
+          "name": "paid_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "exam_fee_payments_account_id_candidate_applications_account_id_fk": {
+          "name": "exam_fee_payments_account_id_candidate_applications_account_id_fk",
+          "tableFrom": "exam_fee_payments",
+          "tableTo": "candidate_applications",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "exam_fee_payments_reference_unique": {
+          "name": "exam_fee_payments_reference_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "reference"
+          ]
+        },
+        "exam_fee_payments_charge_id_unique": {
+          "name": "exam_fee_payments_charge_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "charge_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "exam_fee_settled_together": {
+          "name": "exam_fee_settled_together",
+          "value": "(\"exam_fee_payments\".\"charge_id\" IS NULL) = (\"exam_fee_payments\".\"paid_at\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.seat_allocation_runs": {
+      "name": "seat_allocation_runs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "status": {
+          "name": "status",
+          "type": "allocation_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'queued'"
+        },
+        "eligible_count": {
+          "name": "eligible_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unassigned_count": {
+          "name": "unassigned_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "requested_at": {
+          "name": "requested_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "seat_allocation_one_queued_run": {
+          "name": "seat_allocation_one_queued_run",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"seat_allocation_runs\".\"status\" = 'queued'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.seat_assignments": {
+      "name": "seat_assignments",
+      "schema": "",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "centre_shift_id": {
+          "name": "centre_shift_id",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seat_number": {
+          "name": "seat_number",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ground_floor": {
+          "name": "ground_floor",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "uses_scribe": {
+          "name": "uses_scribe",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "seat_assignments_account_id_candidate_applications_account_id_fk": {
+          "name": "seat_assignments_account_id_candidate_applications_account_id_fk",
+          "tableFrom": "seat_assignments",
+          "tableTo": "candidate_applications",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "seat_assignments_centre_shift_id_centre_shifts_id_fk": {
+          "name": "seat_assignments_centre_shift_id_centre_shifts_id_fk",
+          "tableFrom": "seat_assignments",
+          "tableTo": "centre_shifts",
+          "columnsFrom": [
+            "centre_shift_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "seat_assignments_one_candidate_per_seat": {
+          "name": "seat_assignments_one_candidate_per_seat",
+          "nullsNotDistinct": false,
+          "columns": [
+            "centre_shift_id",
+            "seat_number"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "seat_assignments_positive_number": {
+          "name": "seat_assignments_positive_number",
+          "value": "\"seat_assignments\".\"seat_number\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.sessions": {
+      "name": "sessions",
+      "schema": "",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "sessions_account_id_accounts_id_fk": {
+          "name": "sessions_account_id_accounts_id_fk",
+          "tableFrom": "sessions",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.account_role": {
+      "name": "account_role",
+      "schema": "public",
+      "values": [
+        "candidate",
+        "exam_admin"
+      ]
+    },
+    "public.allocation_status": {
+      "name": "allocation_status",
+      "schema": "public",
+      "values": [
+        "queued",
+        "completed",
+        "failed"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

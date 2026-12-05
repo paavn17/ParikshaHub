@@ -1,6 +1,8 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { AdmitCardAdmin, VerifyAdmitCard } from "./admit-card";
 import { CandidateApplication } from "./candidate-application";
+import { AllocationAdmin } from "./seat-allocation";
 import "./style.css";
 
 type Account = { id: string; email: string; role: "candidate" | "exam_admin" };
@@ -133,8 +135,17 @@ function App() {
         )}
       </section>
       {account?.role === "candidate" && <CandidateApplication key={account.id} />}
+      {account?.role === "exam_admin" && (
+        <>
+          <AllocationAdmin />
+          <AdmitCardAdmin />
+        </>
+      )}
     </main>
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+const verificationId = window.location.pathname.match(/^\/verify-admit-card\/([0-9a-f-]+)\/?$/i)?.[1];
+createRoot(document.getElementById("root")!).render(
+  verificationId ? <VerifyAdmitCard id={verificationId} /> : <App />,
+);

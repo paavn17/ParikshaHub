@@ -29,6 +29,7 @@ services:
       DEMO_ADMIN_PASSWORD: pariksha-local-admin
       DEMO_CANDIDATE_PASSWORD: pariksha-local-candidate
       DEMO_WAIVED_CANDIDATE_PASSWORD: pariksha-local-waived
+      DEMO_SEED_CENTRES: "true"
       PAYMENT_GATEWAY_URL: http://payment-gateway:3001
       PAYMENT_GATEWAY_TOKEN: local-payment-gateway
       PAYMENT_CALLBACK_SECRET: local-payment-callback
@@ -45,6 +46,36 @@ services:
       interval: 5s
       timeout: 4s
       retries: 10
+
+  allocation-worker:
+    build:
+      context: .
+      target: backend
+    command: ["node", "backend/dist/allocation-worker.js"]
+    environment:
+      DATABASE_URL: postgresql://pariksha:local-dev-only@postgres:5432/applications
+    depends_on:
+      applications-api:
+        condition: service_healthy
+
+  admit-card-worker:
+    build:
+      context: .
+      target: backend
+    command: ["node", "backend/dist/admit-card-worker.js"]
+    environment:
+      DATABASE_URL: postgresql://pariksha:local-dev-only@postgres:5432/applications
+      S3_ENDPOINT: http://object-storage:8333
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: pariksha
+      AWS_SECRET_ACCESS_KEY: local-dev-only
+      CANDIDATE_PHOTOS_BUCKET: parikshahub
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:5173}
+    depends_on:
+      applications-api:
+        condition: service_healthy
+      object-storage:
+        condition: service_started
 
   payment-gateway:
     build:

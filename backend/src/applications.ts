@@ -3,10 +3,12 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import express from "express";
 import pg from "pg";
+import { createAdmitCardRouter } from "./admit-card-routes.js";
+import { createAllocationRouter, seedAllocationCentres } from "./allocation-routes.js";
 import { createAuthRouter, seedDemoAccounts } from "./auth.js";
 import { createCandidateApplicationRouter } from "./candidate-applications.js";
 import { createExamFeeRouter } from "./exam-fees.js";
-import { createPhotoStorage } from "./photo-storage.js";
+import { createObjectStorage, createPhotoStorage } from "./photo-storage.js";
 
 const port = Number(process.env.PORT ?? 3000);
 const connectionString = process.env.DATABASE_URL;
@@ -39,8 +41,8 @@ try {
 
 const database = new pg.Pool({
   connectionString,
-  connectionTimeoutMillis: 2000,
-  query_timeout: 2000,
+  connectionTimeoutMillis: 10000,
+  query_timeout: 5000,
 });
 database.on("error", (error) => {
   console.error("PostgreSQL connection error", error);
@@ -52,6 +54,8 @@ await seedDemoAccounts(store, {
   candidate: process.env.DEMO_CANDIDATE_PASSWORD,
   waived_candidate: process.env.DEMO_WAIVED_CANDIDATE_PASSWORD,
 });
+
+if (process.env.DEMO_SEED_CENTRES === "true") await seedAllocationCentres(store);
 
 const app = express();
 app.disable("x-powered-by");
@@ -67,6 +71,10 @@ app.get("/api/applications/health", async (_request, response) => {
 
 const auth = createAuthRouter(store, process.env.SECURE_COOKIES !== "false");
 app.use("/api/applications/auth", auth.router);
+app.use("/api/applications/allocation", createAllocationRouter(store, auth.getAccount));
+app.use("/api/applications/admit-cards", createAdmitCardRouter(
+  store, auth.getAccount, createObjectStorage(photoBucket),
+));
 app.use("/api/applications/fee", createExamFeeRouter(store, auth.getAccount, {
   url: gatewayUrl,
   token: gatewayToken,

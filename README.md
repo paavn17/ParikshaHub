@@ -15,6 +15,8 @@ Stop the stack with `docker compose down`. PostgreSQL, Redis, RabbitMQ, and Seaw
 | `frontend` | React and Vite | `frontend:5173` |
 | `applications-api` | Express and TypeScript | `applications-api:3000` |
 | `postgres` | Applications database | `postgres:5432` |
+| `allocation-worker` | Assigns seats in the background | Internal worker |
+| `admit-card-worker` | Generates admit card PDFs in the background | Internal worker |
 | `payment-gateway` | Simulated charges and callbacks | `payment-gateway:3001` |
 | `redis` | Cache and simulator records | `redis:6379` |
 | `rabbitmq` | Event broker and job queues | `rabbitmq:5672` |
@@ -41,6 +43,24 @@ With the stack running, exercise a timeout, the first callback, and the duplicat
 ```sh
 docker compose exec -T applications-api node backend/test/payment-timeout.mjs
 ```
+
+## Seat allocation
+
+Log in as the exam admin and select **Run allocation**. Candidates who submitted an application and paid or received a waiver can view their seat below the fee panel.
+
+The worker claims queued runs in PostgreSQL and publishes the complete assignment in one transaction. First preferences are processed before second and third preferences, in submission-time order. Ties use account ID. Remaining candidates are offered a suitable seat in another district. Demo ground-floor seats are reserved for candidates who need them, and each centre shift has a fixed scribe capacity. If any candidate cannot be seated, the run reports the shortage and preserves the previous assignments.
+
+The algorithm test uses all 450 demo centres and 900,000 synthetic candidates.
+
+```sh
+docker compose exec -T applications-api node backend/test/seat-allocation.mjs
+```
+
+## Admit cards
+
+After a candidate submits their form, pays or gets a waiver, and has a seat assigned, the exam admin can select **Generate admit cards**. Candidates can download their PDF below their seat details. The QR verifier reports validity without exposing candidate details.
+
+The worker uses a durable PostgreSQL queue and stores each private PDF in object storage. If the worker is killed, restart it with `docker compose start admit-card-worker`. Pending cards resume using their existing document IDs. Set `PUBLIC_APP_URL` to the deployed frontend origin before generating cards when the QR codes need to work outside the local demo.
 
 ## Database migrations
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CandidateSeat } from "./seat-allocation";
 
 type Fee = {
   status: "not_submitted" | "unpaid" | "pending" | "paid" | "waived";
@@ -70,20 +71,23 @@ export function ExamFee() {
   const canPay = fee?.status === "unpaid" || fee?.status === "pending";
 
   return (
-    <section className="panel application-panel" aria-labelledby="fee-title">
-      <h2 id="fee-title">Exam fee</h2>
-      {!fee && !error && <p role="status">Checking your exam fee…</p>}
-      {fee?.status === "unpaid" && <p>This is a simulated payment. No money will be charged.</p>}
-      {fee?.status === "pending" && <p role="status">Payment pending. Waiting for gateway confirmation.</p>}
-      {fee?.status === "paid" && <p role="status">Payment confirmed. {amount} paid.</p>}
-      {fee?.status === "waived" && <p role="status">Fee waived. No payment required.</p>}
-      {error && <p className="error" role="alert">{error}</p>}
-      {canPay && <button type="button" onClick={pay} disabled={busy}>
-        {busy ? "Processing payment…" : fee.status === "pending" ? "Retry payment" : `Pay ${amount}`}
-      </button>}
-      {error && !canPay && <button type="button" onClick={() => setRefresh((value) => value + 1)}>
-        Check fee status
-      </button>}
-    </section>
+    <>
+      <section className="panel application-panel" aria-labelledby="fee-title">
+        <h2 id="fee-title">Exam fee</h2>
+        {!fee && !error && <p role="status">Checking your exam fee…</p>}
+        {fee?.status === "unpaid" && <p>This is a simulated payment. No money will be charged.</p>}
+        {fee?.status === "pending" && <p role="status">Payment pending. Waiting for gateway confirmation.</p>}
+        {fee?.status === "paid" && <p role="status">Payment confirmed. {amount} paid.</p>}
+        {fee?.status === "waived" && <p role="status">Fee waived. No payment required.</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {canPay && <button type="button" onClick={pay} disabled={busy}>
+          {busy ? "Processing payment…" : fee.status === "pending" ? "Retry payment" : `Pay ${amount}`}
+        </button>}
+        {error && !canPay && <button type="button" onClick={() => setRefresh((value) => value + 1)}>
+          Check fee status
+        </button>}
+      </section>
+      {(fee?.status === "paid" || fee?.status === "waived") && <CandidateSeat />}
+    </>
   );
 }

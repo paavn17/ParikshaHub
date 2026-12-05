@@ -22,6 +22,20 @@
       "when": 1796416127221,
       "tag": "0002_add_exam_fee_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796416933132,
+      "tag": "0003_add_seat_allocation",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796439926954,
+      "tag": "0004_add_admit_cards",
+      "breakpoints": true
     }
   ]
 }

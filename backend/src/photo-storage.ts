@@ -11,7 +11,9 @@ export function photoContentType(bytes: Buffer) {
   return null;
 }
 
-export function createPhotoStorage(bucket: string) {
+export const admitCardKey = (id: string) => `admit-cards/${id}.pdf`;
+
+export function createObjectStorage(bucket: string) {
   const endpoint = process.env.S3_ENDPOINT;
   const client = new S3Client({
     region: process.env.AWS_REGION ?? "us-east-1",
@@ -22,16 +24,13 @@ export function createPhotoStorage(bucket: string) {
   });
 
   return {
-    async save(accountId: string, bytes: Buffer, type: string) {
-      const digest = createHash("sha256").update(bytes).digest("hex");
-      const key = `candidate-photos/${accountId}/${digest}`;
+    async write(key: string, bytes: Buffer, type: string) {
       await client.send(new PutObjectCommand({
         Bucket: bucket,
         Key: key,
         Body: bytes,
         ContentType: type,
       }), { abortSignal: AbortSignal.timeout(10000) });
-      return key;
     },
 
     async read(key: string) {
@@ -39,8 +38,21 @@ export function createPhotoStorage(bucket: string) {
         Bucket: bucket,
         Key: key,
       }), { abortSignal: AbortSignal.timeout(10000) });
-      if (!object.Body) throw new Error("Candidate photo is missing its content");
+      if (!object.Body) throw new Error("Stored object is missing its content");
       return Buffer.from(await object.Body.transformToByteArray());
+    },
+  };
+}
+
+export function createPhotoStorage(bucket: string) {
+  const storage = createObjectStorage(bucket);
+  return {
+    read: storage.read,
+    async save(accountId: string, bytes: Buffer, type: string) {
+      const digest = createHash("sha256").update(bytes).digest("hex");
+      const key = `candidate-photos/${accountId}/${digest}`;
+      await storage.write(key, bytes, type);
+      return key;
     },
   };
 }
