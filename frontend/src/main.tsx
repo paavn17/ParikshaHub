@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AdmitCardAdmin, VerifyAdmitCard } from "./admit-card";
 import { CandidateApplication } from "./candidate-application";
+import { ScoringAdmin } from "./scoring";
 import { AllocationAdmin } from "./seat-allocation";
 import "./style.css";
 
@@ -139,6 +140,7 @@ function App() {
         <>
           <AllocationAdmin />
           <AdmitCardAdmin />
+          <ScoringAdmin />
         </>
       )}
     </main>

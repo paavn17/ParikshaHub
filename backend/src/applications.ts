@@ -9,6 +9,8 @@ import { createAuthRouter, seedDemoAccounts } from "./auth.js";
 import { createCandidateApplicationRouter } from "./candidate-applications.js";
 import { createExamFeeRouter } from "./exam-fees.js";
 import { createObjectStorage, createPhotoStorage } from "./photo-storage.js";
+import { createScanSeatLookup } from "./scan-seat-lookup.js";
+import { createScoringProxy } from "./scoring-proxy.js";
 
 const port = Number(process.env.PORT ?? 3000);
 const connectionString = process.env.DATABASE_URL;
@@ -69,8 +71,16 @@ app.get("/api/applications/health", async (_request, response) => {
   }
 });
 
+const scanSeatToken = process.env.SCANNER_SEAT_LOOKUP_TOKEN;
+if (scanSeatToken) app.use("/internal/scan-seats", createScanSeatLookup(database, scanSeatToken));
+
 const auth = createAuthRouter(store, process.env.SECURE_COOKIES !== "false");
 app.use("/api/applications/auth", auth.router);
+const scoringUrl = process.env.SCORING_API_URL;
+const scoringToken = process.env.SCORING_TOKEN;
+if (scoringUrl && scoringToken) {
+  app.use("/api/applications/scoring", createScoringProxy(auth.getAccount, scoringUrl, scoringToken));
+}
 app.use("/api/applications/allocation", createAllocationRouter(store, auth.getAccount));
 app.use("/api/applications/admit-cards", createAdmitCardRouter(
   store, auth.getAccount, createObjectStorage(photoBucket),

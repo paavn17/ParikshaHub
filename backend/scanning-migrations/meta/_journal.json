@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796441647282,
+      "tag": "0000_create_scan_batches",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796442659355,
+      "tag": "0001_add_scan_answer_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796443490099,
+      "tag": "0002_close_scan_intake",
+      "breakpoints": true
+    }
+  ]
+}

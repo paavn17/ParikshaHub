@@ -1,0 +1,1432 @@
+openapi: "3.1.0"
+info:
+  title: "ParikshaHub API"
+  version: "0.1.0"
+  description: "Local reviewer API. Candidate and exam-admin operations share the frontend origin. Scanner operations use the private Scanning API. There are no department endpoints."
+servers:
+  - url: "http://localhost:5173"
+    description: "Docker Compose frontend proxy"
+paths:
+  /api/applications/health:
+    get:
+      operationId: "applicationsHealth"
+      summary: "Check Applications database connectivity"
+      security: []
+      responses:
+        "200":
+          description: "Database reachable."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["status"]
+                properties:
+                  status:
+                    type: "string"
+                    enum: ["ready"]
+        "503":
+          description: "Database unavailable."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["status"]
+                properties:
+                  status:
+                    type: "string"
+                    enum: ["unavailable"]
+  /api/applications/auth/signup:
+    post:
+      operationId: "signup"
+      summary: "Register and sign in as a candidate"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/Credentials"
+      responses:
+        "201":
+          description: "Candidate created."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["account"]
+                properties:
+                  account:
+                    "$ref": "#/components/schemas/Account"
+          headers:
+            Set-Cookie:
+              description: "HTTP-only session cookie."
+              schema:
+                type: "string"
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "409":
+          "$ref": "#/components/responses/Error409"
+        "413":
+          "$ref": "#/components/responses/Error413"
+        "415":
+          "$ref": "#/components/responses/Error415"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/auth/login:
+    post:
+      operationId: "login"
+      summary: "Create a session"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/Credentials"
+      responses:
+        "200":
+          description: "Session created."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["account"]
+                properties:
+                  account:
+                    "$ref": "#/components/schemas/Account"
+          headers:
+            Set-Cookie:
+              description: "HTTP-only session cookie."
+              schema:
+                type: "string"
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "413":
+          "$ref": "#/components/responses/Error413"
+        "415":
+          "$ref": "#/components/responses/Error415"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/auth/me:
+    get:
+      operationId: "getAccount"
+      summary: "Read the current account"
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: "Current account."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["account"]
+                properties:
+                  account:
+                    "$ref": "#/components/schemas/Account"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/auth/logout:
+    post:
+      operationId: "logout"
+      summary: "Clear the session"
+      security: []
+      responses:
+        "204":
+          description: "Session cleared."
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/application:
+    get:
+      operationId: "getApplication"
+      summary: "Read your application and district options"
+      x-required-role: "candidate"
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: "Application and district options."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["application","districts"]
+                properties:
+                  application:
+                    anyOf:
+                      - "$ref": "#/components/schemas/Application"
+                      - type: "null"
+                  districts:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["id","name"]
+                      properties:
+                        id:
+                          type: "integer"
+                          minimum: 1
+                          maximum: 30
+                        name:
+                          type: "string"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "500":
+          "$ref": "#/components/responses/Error500"
+    put:
+      operationId: "saveApplication"
+      summary: "Create or update your application"
+      x-required-role: "candidate"
+      security:
+        - Session: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              "$ref": "#/components/schemas/ApplicationForm"
+      responses:
+        "200":
+          description: "Saved application."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["application"]
+                properties:
+                  application:
+                    "$ref": "#/components/schemas/Application"
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "413":
+          "$ref": "#/components/responses/Error413"
+        "415":
+          "$ref": "#/components/responses/Error415"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/application/photo:
+    get:
+      operationId: "getApplicationPhoto"
+      summary: "Download your current photo"
+      x-required-role: "candidate"
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: "Current photo."
+          content:
+            image/jpeg:
+              schema:
+                type: "string"
+                format: "binary"
+            image/png:
+              schema:
+                type: "string"
+                format: "binary"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "404":
+          "$ref": "#/components/responses/Error404"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/fee:
+    get:
+      operationId: "getFee"
+      summary: "Read your exam fee status"
+      x-required-role: "candidate"
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: "Current fee status."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Fee"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "500":
+          "$ref": "#/components/responses/Error500"
+    post:
+      operationId: "payFee"
+      summary: "Start or retry the simulated fee payment"
+      x-required-role: "candidate"
+      security:
+        - Session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+      responses:
+        "200":
+          description: "Current fee status."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Fee"
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "409":
+          "$ref": "#/components/responses/Error409"
+        "413":
+          "$ref": "#/components/responses/Error413"
+        "415":
+          "$ref": "#/components/responses/Error415"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/fee/callback:
+    post:
+      operationId: "paymentCallback"
+      summary: "Confirm a simulated gateway charge"
+      security:
+        - GatewaySignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/GatewayCharge"
+      responses:
+        "204":
+          description: "Charge recorded or confirmed duplicate."
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "404":
+          "$ref": "#/components/responses/Error404"
+        "413":
+          "$ref": "#/components/responses/Error413"
+        "500":
+          "$ref": "#/components/responses/Error500"
+        "503":
+          "$ref": "#/components/responses/Error503"
+  /api/applications/allocation/run:
+    get:
+      operationId: "getAllocationRun"
+      summary: "Read the latest allocation run"
+      x-required-role: "exam_admin"
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: "Latest run, if any."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["run"]
+                properties:
+                  run:
+                    anyOf:
+                      - "$ref": "#/components/schemas/AllocationRun"
+                      - type: "null"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "500":
+          "$ref": "#/components/responses/Error500"
+    post:
+      operationId: "startAllocation"
+      summary: "Queue an allocation run"
+      x-required-role: "exam_admin"
+      security:
+        - Session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+      responses:
+        "202":
+          description: "Run queued or already pending."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["run"]
+                properties:
+                  run:
+                    anyOf:
+                      - "$ref": "#/components/schemas/AllocationRun"
+                      - type: "null"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "415":
+          "$ref": "#/components/responses/Error415"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/allocation/me:
+    get:
+      operationId: "getSeat"
+      summary: "Read your assigned seat"
+      x-required-role: "candidate"
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: "Seat, if assigned."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["assignment"]
+                properties:
+                  assignment:
+                    anyOf:
+                      - "$ref": "#/components/schemas/Assignment"
+                      - type: "null"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/admit-cards/batch:
+    get:
+      operationId: "getCardBatch"
+      summary: "Read the latest admit card batch"
+      x-required-role: "exam_admin"
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: "Latest batch, if any."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["batch"]
+                properties:
+                  batch:
+                    anyOf:
+                      - "$ref": "#/components/schemas/CardBatch"
+                      - type: "null"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "500":
+          "$ref": "#/components/responses/Error500"
+    post:
+      operationId: "startCardBatch"
+      summary: "Queue admit card generation"
+      x-required-role: "exam_admin"
+      security:
+        - Session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+      responses:
+        "202":
+          description: "Batch queued or already pending."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["batch"]
+                properties:
+                  batch:
+                    anyOf:
+                      - "$ref": "#/components/schemas/CardBatch"
+                      - type: "null"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "409":
+          "$ref": "#/components/responses/Error409"
+        "415":
+          "$ref": "#/components/responses/Error415"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  "/api/applications/admit-cards/verify/{id}":
+    get:
+      operationId: "verifyCard"
+      summary: "Check whether an admit card is current and ready"
+      security: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "Validity only."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["valid"]
+                properties:
+                  valid:
+                    type: "boolean"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/admit-cards/me:
+    get:
+      operationId: "getCardStatus"
+      summary: "Read your admit card status"
+      x-required-role: "candidate"
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: "Current status."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["status"]
+                properties:
+                  status:
+                    type: "string"
+                    enum: ["waiting","queued","ready","failed"]
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/admit-cards/me/download:
+    get:
+      operationId: "downloadCard"
+      summary: "Download your current admit card"
+      x-required-role: "candidate"
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: "Admit card PDF attachment."
+          content:
+            application/pdf:
+              schema:
+                type: "string"
+                format: "binary"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "404":
+          "$ref": "#/components/responses/Error404"
+        "500":
+          "$ref": "#/components/responses/Error500"
+  /api/applications/scoring/admin:
+    get:
+      operationId: "getScoringState"
+      summary: "Read answer keys, scoring progress, and publication"
+      x-required-role: "exam_admin"
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: "Current scoring state."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["keys","run","sheetCount","publication"]
+                properties:
+                  keys:
+                    type: "array"
+                    items:
+                      "$ref": "#/components/schemas/KeyVersion"
+                  run:
+                    anyOf:
+                      - type: "object"
+                        required: ["id","finishedAt","resultCount"]
+                        properties:
+                          id:
+                            type: "integer"
+                          finishedAt:
+                            anyOf:
+                              - type: "string"
+                                format: "date-time"
+                              - type: "null"
+                          resultCount:
+                            anyOf:
+                              - type: "integer"
+                              - type: "null"
+                      - type: "null"
+                  sheetCount:
+                    type: "integer"
+                  publication:
+                    anyOf:
+                      - "$ref": "#/components/schemas/Publication"
+                      - type: "null"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "503":
+          "$ref": "#/components/responses/Error503"
+  /api/applications/scoring/runs:
+    post:
+      operationId: "startScoring"
+      summary: "Queue a run with the current keys"
+      x-required-role: "exam_admin"
+      security:
+        - Session: []
+      responses:
+        "202":
+          description: "Run accepted."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["id"]
+                properties:
+                  id:
+                    type: "integer"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "409":
+          "$ref": "#/components/responses/Error409"
+        "503":
+          "$ref": "#/components/responses/Error503"
+  "/api/applications/scoring/keys/{shift}/revisions":
+    post:
+      operationId: "reviseKey"
+      summary: "Publish a key revision and queue a scoring run"
+      description: "Use distinct question numbers. Each question that is not dropped needs at least one accepted choice."
+      x-required-role: "exam_admin"
+      security:
+        - Session: []
+      parameters:
+        - name: "shift"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ScoreRevision"
+      responses:
+        "202":
+          description: "Revision and run accepted."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["status","version","runId"]
+                properties:
+                  status:
+                    type: "string"
+                    enum: ["queued"]
+                  version:
+                    type: "integer"
+                  runId:
+                    type: "integer"
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "409":
+          "$ref": "#/components/responses/Error409"
+        "413":
+          "$ref": "#/components/responses/Error413"
+        "503":
+          "$ref": "#/components/responses/Error503"
+  /api/applications/scoring/publication:
+    post:
+      operationId: "schedulePublication"
+      summary: "Confirm the scored cohort and schedule results"
+      x-required-role: "exam_admin"
+      security:
+        - Session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["releaseAt"]
+              properties:
+                releaseAt:
+                  type: "string"
+                  format: "date-time"
+                  description: "Future timestamp with explicit Z or numeric offset."
+      responses:
+        "200":
+          description: "Matching schedule already exists."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["publication"]
+                properties:
+                  publication:
+                    "$ref": "#/components/schemas/Publication"
+        "201":
+          description: "Publication scheduled."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["publication"]
+                properties:
+                  publication:
+                    "$ref": "#/components/schemas/Publication"
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "409":
+          "$ref": "#/components/responses/Error409"
+        "413":
+          "$ref": "#/components/responses/Error413"
+        "503":
+          "$ref": "#/components/responses/Error503"
+  /api/applications/scoring/publication/merit:
+    get:
+      operationId: "getMeritList"
+      summary: "Read a page of the published merit list"
+      x-required-role: "exam_admin"
+      security:
+        - Session: []
+      parameters:
+        - name: "after"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 0
+            maximum: 2147483647
+            default: 0
+      responses:
+        "200":
+          description: "Up to 25 candidates with next rank cursor, or null."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["candidates","next"]
+                properties:
+                  candidates:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["candidateId","rank","rawQuarters","normalisedCents"]
+                      properties:
+                        candidateId:
+                          type: "string"
+                          format: "uuid"
+                        rank:
+                          type: "integer"
+                        rawQuarters:
+                          type: "integer"
+                          description: "Raw score in quarter marks."
+                        normalisedCents:
+                          type: "integer"
+                          description: "Normalised score in hundredths of a mark."
+                    maxItems: 25
+                  next:
+                    anyOf:
+                      - type: "integer"
+                      - type: "null"
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "409":
+          "$ref": "#/components/responses/Error409"
+        "503":
+          "$ref": "#/components/responses/Error503"
+  /api/applications/scoring/me:
+    get:
+      operationId: "getCandidateScore"
+      summary: "Read your provisional or released result"
+      x-required-role: "candidate"
+      security:
+        - Session: []
+      responses:
+        "200":
+          description: "Result or null if unavailable or waiting for release."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["publication","result"]
+                properties:
+                  publication:
+                    anyOf:
+                      - "$ref": "#/components/schemas/Publication"
+                      - type: "null"
+                  result:
+                    anyOf:
+                      - "$ref": "#/components/schemas/CandidateScore"
+                      - type: "null"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "403":
+          "$ref": "#/components/responses/Error403"
+        "503":
+          "$ref": "#/components/responses/Error503"
+  "/api/scanning/batches/{batchId}":
+    put:
+      operationId: "createScanBatch"
+      summary: "Create or resume a manifest for this hub"
+      security:
+        - HubToken: []
+      parameters:
+        - name: "batchId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ScanManifest"
+      responses:
+        "200":
+          description: "Matching manifest already registered."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ScanProgress"
+        "201":
+          description: "Manifest created."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ScanProgress"
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "409":
+          "$ref": "#/components/responses/Error409"
+        "413":
+          "$ref": "#/components/responses/Error413"
+        "422":
+          "$ref": "#/components/responses/Error422"
+        "503":
+          "$ref": "#/components/responses/Error503"
+    get:
+      operationId: "getScanBatch"
+      summary: "Read this hub's batch progress"
+      security:
+        - HubToken: []
+      parameters:
+        - name: "batchId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "Batch progress. Status counts images. Pending answers are listed separately."
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ScanProgress"
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "404":
+          "$ref": "#/components/responses/Error404"
+        "503":
+          "$ref": "#/components/responses/Error503"
+    servers:
+      - url: "http://scanning-api:3010"
+        description: "Private Docker Compose service. Use the scanning hub container or another Compose-network client."
+  "/api/scanning/batches/{batchId}/sheets/{item}":
+    put:
+      operationId: "uploadSheet"
+      summary: "Upload a sheet image against its manifest checksum"
+      description: "Maximum size is 4 MiB. Matching replays are safe."
+      security:
+        - HubToken: []
+      parameters:
+        - name: "batchId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "item"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 500
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema:
+              type: "string"
+              format: "binary"
+          image/png:
+            schema:
+              type: "string"
+              format: "binary"
+      responses:
+        "204":
+          description: "Image stored or already received."
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "404":
+          "$ref": "#/components/responses/Error404"
+        "409":
+          "$ref": "#/components/responses/Error409"
+        "413":
+          "$ref": "#/components/responses/Error413"
+        "415":
+          "$ref": "#/components/responses/Error415"
+        "422":
+          "$ref": "#/components/responses/Error422"
+        "503":
+          "$ref": "#/components/responses/Error503"
+    servers:
+      - url: "http://scanning-api:3010"
+        description: "Private Docker Compose service. Use the scanning hub container or another Compose-network client."
+  "/api/scanning/batches/{batchId}/sheets/{item}/answers":
+    put:
+      operationId: "uploadMarkedAnswers"
+      summary: "Store the sheet's 150 marked answers and queue import"
+      security:
+        - HubToken: []
+      parameters:
+        - name: "batchId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "item"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 500
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/MarkedAnswers"
+      responses:
+        "204":
+          description: "Answers stored or already received."
+        "400":
+          "$ref": "#/components/responses/Error400"
+        "401":
+          "$ref": "#/components/responses/Error401"
+        "404":
+          "$ref": "#/components/responses/Error404"
+        "409":
+          "$ref": "#/components/responses/Error409"
+        "413":
+          "$ref": "#/components/responses/Error413"
+        "503":
+          "$ref": "#/components/responses/Error503"
+    servers:
+      - url: "http://scanning-api:3010"
+        description: "Private Docker Compose service. Use the scanning hub container or another Compose-network client."
+components:
+  securitySchemes:
+    Session:
+      type: "apiKey"
+      in: "cookie"
+      name: "pariksha_session"
+      description: "Set by signup or login. Secure-cookie deployments use __Host-pariksha_session."
+    GatewaySignature:
+      type: "apiKey"
+      in: "header"
+      name: "X-Gateway-Signature"
+      description: "Lowercase hex HMAC-SHA256 of the raw JSON bytes."
+    HubToken:
+      type: "http"
+      scheme: "bearer"
+      description: "Token assigned to the scanning hub."
+  schemas:
+    Error:
+      type: "object"
+      required: ["error"]
+      properties:
+        error:
+          type: "string"
+    Credentials:
+      type: "object"
+      required: ["email","password"]
+      properties:
+        email:
+          type: "string"
+          format: "email"
+        password:
+          type: "string"
+          format: "password"
+          minLength: 12
+          maxLength: 128
+    Account:
+      type: "object"
+      required: ["id","email","role"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        email:
+          type: "string"
+          format: "email"
+        role:
+          type: "string"
+          enum: ["candidate","exam_admin"]
+    Application:
+      type: "object"
+      required: ["fullName","dateOfBirth","firstDistrict","secondDistrict","thirdDistrict","needsGroundFloor","needsScribe","submittedAt"]
+      properties:
+        fullName:
+          type: "string"
+          maxLength: 120
+        dateOfBirth:
+          type: "string"
+          format: "date"
+        firstDistrict:
+          type: "integer"
+          minimum: 1
+          maximum: 30
+        secondDistrict:
+          type: "integer"
+          minimum: 1
+          maximum: 30
+        thirdDistrict:
+          type: "integer"
+          minimum: 1
+          maximum: 30
+        needsGroundFloor:
+          type: "boolean"
+        needsScribe:
+          type: "boolean"
+        submittedAt:
+          type: "string"
+          format: "date-time"
+    ApplicationForm:
+      type: "object"
+      required: ["fullName","dateOfBirth","firstDistrict","secondDistrict","thirdDistrict"]
+      properties:
+        fullName:
+          type: "string"
+          maxLength: 120
+        dateOfBirth:
+          type: "string"
+          format: "date"
+        firstDistrict:
+          type: "integer"
+          minimum: 1
+          maximum: 30
+        secondDistrict:
+          type: "integer"
+          minimum: 1
+          maximum: 30
+        thirdDistrict:
+          type: "integer"
+          minimum: 1
+          maximum: 30
+        needsGroundFloor:
+          type: "boolean"
+        needsScribe:
+          type: "boolean"
+        photo:
+          type: "string"
+          format: "binary"
+          description: "JPEG or PNG, up to 2 MiB. Required on first submission."
+    Fee:
+      type: "object"
+      required: ["status","amountPaise"]
+      properties:
+        status:
+          type: "string"
+          enum: ["not_submitted","unpaid","pending","waived","paid"]
+        amountPaise:
+          type: "integer"
+        paidAt:
+          type: "string"
+          format: "date-time"
+    GatewayCharge:
+      type: "object"
+      required: ["reference","chargeId","amountPaise"]
+      properties:
+        reference:
+          type: "string"
+          format: "uuid"
+        chargeId:
+          type: "string"
+          format: "uuid"
+        amountPaise:
+          type: "integer"
+          const: 50000
+    AllocationRun:
+      type: "object"
+      required: ["id","status","eligibleCount","unassignedCount","requestedAt","finishedAt"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        status:
+          type: "string"
+          enum: ["queued","completed","failed"]
+        eligibleCount:
+          anyOf:
+            - type: "integer"
+            - type: "null"
+        unassignedCount:
+          anyOf:
+            - type: "integer"
+            - type: "null"
+        requestedAt:
+          type: "string"
+          format: "date-time"
+        finishedAt:
+          anyOf:
+            - type: "string"
+              format: "date-time"
+            - type: "null"
+    Assignment:
+      type: "object"
+      required: ["centre","district","shift","seatNumber","groundFloor","scribe"]
+      properties:
+        centre:
+          type: "string"
+        district:
+          type: "integer"
+          minimum: 1
+          maximum: 30
+        shift:
+          type: "integer"
+          minimum: 1
+          maximum: 3
+        seatNumber:
+          type: "integer"
+          minimum: 1
+          maximum: 1200
+        groundFloor:
+          type: "boolean"
+        scribe:
+          type: "boolean"
+    CardBatch:
+      type: "object"
+      required: ["id","requestedAt","queuedAt","finishedAt","failedCount"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        requestedAt:
+          type: "string"
+          format: "date-time"
+        queuedAt:
+          anyOf:
+            - type: "string"
+              format: "date-time"
+            - type: "null"
+        finishedAt:
+          anyOf:
+            - type: "string"
+              format: "date-time"
+            - type: "null"
+        failedCount:
+          anyOf:
+            - type: "integer"
+            - type: "null"
+    KeyVersion:
+      type: "object"
+      required: ["shift","version","questions","createdAt"]
+      properties:
+        shift:
+          type: "integer"
+          minimum: 1
+          maximum: 3
+        version:
+          type: "integer"
+        questions:
+          type: "array"
+          items:
+            type: "object"
+            required: ["accepted","dropped"]
+            properties:
+              accepted:
+                type: "array"
+                items:
+                  type: "string"
+                  enum: ["A","B","C","D"]
+                maxItems: 4
+                uniqueItems: true
+              dropped:
+                type: "boolean"
+          minItems: 150
+          maxItems: 150
+        createdAt:
+          type: "string"
+          format: "date-time"
+    ScoreRevision:
+      type: "object"
+      required: ["expectedVersion","changes"]
+      properties:
+        expectedVersion:
+          type: "integer"
+          minimum: 1
+        changes:
+          type: "array"
+          items:
+            type: "object"
+            required: ["question","dropped","accepted"]
+            properties:
+              question:
+                type: "integer"
+                minimum: 1
+                maximum: 150
+              dropped:
+                type: "boolean"
+              accepted:
+                type: "array"
+                items:
+                  type: "string"
+                  enum: ["A","B","C","D"]
+                maxItems: 4
+                uniqueItems: true
+          minItems: 1
+          maxItems: 150
+    Publication:
+      type: "object"
+      required: ["runId","releaseAt","released"]
+      properties:
+        runId:
+          type: "integer"
+        releaseAt:
+          type: "string"
+          format: "date-time"
+        released:
+          type: "boolean"
+    Score:
+      type: "object"
+      required: ["runId","keyVersion","rawQuarters","normalisedCents","wrongCount","rank","shift"]
+      properties:
+        runId:
+          type: "integer"
+        keyVersion:
+          type: "integer"
+        rawQuarters:
+          type: "integer"
+          description: "Raw score in quarter marks."
+        normalisedCents:
+          type: "integer"
+          description: "Normalised score in hundredths of a mark."
+        wrongCount:
+          type: "integer"
+        rank:
+          type: "integer"
+        shift:
+          type: "integer"
+          minimum: 1
+          maximum: 3
+    CandidateScore:
+      allOf:
+        - "$ref": "#/components/schemas/Score"
+        - type: "object"
+          required: ["previous","changes"]
+          properties:
+            previous:
+              anyOf:
+                - "$ref": "#/components/schemas/Score"
+                - type: "null"
+            changes:
+              type: "array"
+              items:
+                type: "object"
+                required: ["question","answer","accepted","dropped","before","after"]
+                properties:
+                  question:
+                    type: "integer"
+                    minimum: 1
+                    maximum: 150
+                  answer:
+                    anyOf:
+                      - type: "string"
+                        enum: ["A","B","C","D"]
+                      - type: "null"
+                  accepted:
+                    type: "array"
+                    items:
+                      type: "string"
+                      enum: ["A","B","C","D"]
+                    maxItems: 4
+                    uniqueItems: true
+                  dropped:
+                    type: "boolean"
+                  before:
+                    type: "number"
+                  after:
+                    type: "number"
+    ScanManifest:
+      type: "object"
+      required: ["sheets"]
+      properties:
+        sheets:
+          type: "array"
+          items:
+            type: "object"
+            required: ["centre","shift","seatNumber","sha256"]
+            properties:
+              centre:
+                type: "string"
+                maxLength: 120
+              shift:
+                type: "integer"
+                minimum: 1
+                maximum: 3
+              seatNumber:
+                type: "integer"
+                minimum: 1
+                maximum: 1200
+              sha256:
+                type: "string"
+                pattern: "^[0-9a-f]{64}$"
+          minItems: 1
+          maxItems: 500
+    ScanProgress:
+      type: "object"
+      required: ["batchId","status","expected","received","pending","pendingAnswers"]
+      properties:
+        batchId:
+          type: "string"
+          format: "uuid"
+        status:
+          type: "string"
+          enum: ["pending","complete"]
+        expected:
+          type: "integer"
+        received:
+          type: "integer"
+        pending:
+          type: "array"
+          items:
+            type: "integer"
+        pendingAnswers:
+          type: "array"
+          items:
+            type: "integer"
+    MarkedAnswers:
+      type: "object"
+      required: ["answers"]
+      properties:
+        answers:
+          type: "array"
+          items:
+            anyOf:
+              - type: "string"
+                enum: ["A","B","C","D"]
+              - type: "null"
+          minItems: 150
+          maxItems: 150
+  responses:
+    Error400:
+      description: "Invalid request."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Error401:
+      description: "Authentication failed."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Error403:
+      description: "The session role is not permitted."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Error404:
+      description: "Resource not found."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Error409:
+      description: "Request conflicts with current state."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Error413:
+      description: "Request body too large."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Error415:
+      description: "Unsupported content type."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Error422:
+      description: "Image checksum or seat reference is invalid."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Error500:
+      description: "Internal service error."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Error503:
+      description: "Service temporarily unavailable."
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"

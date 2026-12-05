@@ -150,3 +150,21 @@ button:disabled {
 .panel dd {
   margin: 0 0 0.5rem;
 }
+
+.scoring-check input {
+  width: auto;
+  margin-left: 0;
+}
+
+.merit-list {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.merit-list th,
+.merit-list td {
+  padding: 0.45rem 0.3rem;
+  text-align: left;
+  border-bottom: 1px solid #d8dfe8;
+}

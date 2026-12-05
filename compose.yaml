@@ -30,6 +30,9 @@ services:
       DEMO_CANDIDATE_PASSWORD: pariksha-local-candidate
       DEMO_WAIVED_CANDIDATE_PASSWORD: pariksha-local-waived
       DEMO_SEED_CENTRES: "true"
+      SCANNER_SEAT_LOOKUP_TOKEN: local-seat-lookup
+      SCORING_API_URL: http://scoring-api:3020
+      SCORING_TOKEN: local-scoring-service
       PAYMENT_GATEWAY_URL: http://payment-gateway:3001
       PAYMENT_GATEWAY_TOKEN: local-payment-gateway
       PAYMENT_CALLBACK_SECRET: local-payment-callback
@@ -95,6 +98,91 @@ services:
       interval: 5s
       timeout: 4s
       retries: 10
+
+  scanning-api:
+    image: parikshahub-scanning-api
+    build:
+      context: .
+      target: backend
+    command: ["node", "backend/dist/scanning-api.js"]
+    environment:
+      SCANNING_DATABASE_URL: postgresql://pariksha:local-dev-only@postgres:5432/scanning
+      SCANNING_CREATE_DATABASE: "true"
+      APPLICATIONS_API_URL: http://applications-api:3000
+      SCANNER_SEAT_LOOKUP_TOKEN: local-seat-lookup
+      SCAN_HUB_TOKEN: local-scanning-hub
+      SCAN_HUB_2_TOKEN: local-scanning-hub-02
+      RABBITMQ_URL: amqp://pariksha:local-dev-only@rabbitmq:5672?heartbeat=10
+      S3_ENDPOINT: http://object-storage:8333
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: pariksha
+      AWS_SECRET_ACCESS_KEY: local-dev-only
+      SCANNED_SHEETS_BUCKET: parikshahub
+      SCAN_PUBLICATION_TOKEN: local-intake-publication
+    depends_on:
+      postgres:
+        condition: service_healthy
+      applications-api:
+        condition: service_healthy
+      object-storage:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3010/health').then(response => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  scanning-hub:
+    profiles: ["tools"]
+    image: parikshahub-scanning-api
+    entrypoint: ["node", "backend/dist/scanning-hub.js"]
+    command: []
+    environment:
+      SCANNING_API_URL: http://scanning-api:3010
+      SCAN_HUB_TOKEN: local-scanning-hub
+    depends_on:
+      scanning-api:
+        condition: service_healthy
+
+  scoring-api:
+    image: parikshahub-scoring-api
+    build:
+      context: .
+      target: backend
+    command: ["node", "backend/dist/scoring-api.js"]
+    environment:
+      SCORING_DATABASE_URL: postgresql://pariksha:local-dev-only@postgres:5432/scoring
+      SCORING_CREATE_DATABASE: "true"
+      SCORING_TOKEN: local-scoring-service
+      SCANNING_API_URL: http://scanning-api:3010
+      SCAN_PUBLICATION_TOKEN: local-intake-publication
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3020/health').then(response => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  scoring-worker:
+    image: parikshahub-scoring-api
+    pull_policy: never
+    command: ["node", "backend/dist/scoring-worker.js"]
+    environment:
+      SCORING_DATABASE_URL: postgresql://pariksha:local-dev-only@postgres:5432/scoring
+      APPLICATIONS_API_URL: http://applications-api:3000
+      SCANNER_SEAT_LOOKUP_TOKEN: local-seat-lookup
+      RABBITMQ_URL: amqp://pariksha:local-dev-only@rabbitmq:5672?heartbeat=10
+    depends_on:
+      scoring-api:
+        condition: service_healthy
+      applications-api:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
   postgres:
     image: postgres:17-alpine

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CandidateScore } from "./scoring";
 import { CandidateAdmitCard } from "./admit-card";
 
 const url = "/api/applications/allocation";
@@ -126,7 +127,12 @@ export function CandidateSeat() {
           </dl>
         )}
       </section>
-      {assignment && <CandidateAdmitCard />}
+      {assignment && (
+        <>
+          <CandidateAdmitCard />
+          <CandidateScore />
+        </>
+      )}
     </>
   );
 }
